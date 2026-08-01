@@ -3,7 +3,6 @@ import api from '../services/api';
 import Modal from '../components/Modal';
 import Pagination from '../components/Pagination';
 import {
-  History,
   Search,
   RefreshCw,
   Eye,
@@ -14,10 +13,8 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
-  PackageCheck,
   Truck,
   Play,
-  Lock,
   UserCheck,
 } from 'lucide-react';
 
@@ -38,12 +35,6 @@ const RiwayatTransaksi = () => {
 
   const [selectedTx, setSelectedTx] = useState(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
-  const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
-
-  const [cancelReason, setCancelReason] = useState('');
-  const [cancelLoading, setCancelLoading] = useState(false);
-  const [cancelError, setCancelError] = useState('');
-  const [actionLoading, setActionLoading] = useState(false);
 
   const fetchTransactions = async () => {
     setLoading(true);
@@ -79,63 +70,6 @@ const RiwayatTransaksi = () => {
   const handleOpenDetail = (tx) => {
     setSelectedTx(tx);
     setIsDetailModalOpen(true);
-  };
-
-  const handleOpenCancel = (tx) => {
-    setSelectedTx(tx);
-    setCancelReason('');
-    setCancelError('');
-    setIsCancelModalOpen(true);
-  };
-
-  const handleUpdateStatus = async (tx, nextStatus) => {
-    const statusLabels = {
-      PROCESSING: 'Di Proses',
-      SHIPPED: 'Di Kirim',
-      COMPLETED: 'Selesai',
-    };
-
-    if (!window.confirm(`Ubah status transaksi #${tx.invoiceNumber} menjadi '${statusLabels[nextStatus]}'?`)) return;
-
-    setActionLoading(true);
-    try {
-      const res = await api.patch(`/transactions/${tx.id}/status`, {
-        nextStatus,
-        notes: `Status diubah ke ${statusLabels[nextStatus]}`,
-      });
-      alert(res.data.message);
-      fetchTransactions();
-      if (selectedTx && selectedTx.id === tx.id) {
-        setSelectedTx(res.data.transaction);
-      }
-    } catch (err) {
-      alert(err.response?.data?.message || 'Gagal mengubah status transaksi.');
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleConfirmCancel = async (e) => {
-    e.preventDefault();
-    if (!cancelReason.trim()) {
-      setCancelError('Alasan pembatalan transaksi wajib diisi.');
-      return;
-    }
-
-    setCancelLoading(true);
-    setCancelError('');
-    try {
-      const res = await api.post(`/transactions/${selectedTx.id}/cancel`, {
-        reason: cancelReason.trim(),
-      });
-      alert(res.data.message);
-      setIsCancelModalOpen(false);
-      fetchTransactions();
-    } catch (err) {
-      setCancelError(err.response?.data?.message || 'Gagal membatalkan transaksi.');
-    } finally {
-      setCancelLoading(false);
-    }
   };
 
   const formatIDR = (val) => {
@@ -232,7 +166,7 @@ const RiwayatTransaksi = () => {
             </select>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 mx-3">
             <input
               type="date"
               value={startDate}
@@ -261,7 +195,6 @@ const RiwayatTransaksi = () => {
                 <th className="px-4 py-3.5 text-center">Operator</th>
                 <th className="px-4 py-3.5 text-right">Total Nominal</th>
                 <th className="px-4 py-3.5 text-center">Tahap Status</th>
-                <th className="px-4 py-3.5 text-center">Update Process</th>
                 <th className="px-4 py-3.5 text-center">Aksi</th>
               </tr>
             </thead>
@@ -325,39 +258,6 @@ const RiwayatTransaksi = () => {
                     </td>
 
                     <td className="px-4 py-3 text-center">
-                      {tx.status === 'PENDING' && (
-                        <button
-                          onClick={() => handleUpdateStatus(tx, 'PROCESSING')}
-                          disabled={actionLoading}
-                          className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shadow-xs flex items-center gap-1 mx-auto transition-all"
-                        >
-                          <Play className="w-3 h-3" /> Proses
-                        </button>
-                      )}
-                      {tx.status === 'PROCESSING' && (
-                        <button
-                          onClick={() => handleUpdateStatus(tx, 'SHIPPED')}
-                          disabled={actionLoading}
-                          className="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-bold shadow-xs flex items-center gap-1 mx-auto transition-all"
-                        >
-                          <Truck className="w-3 h-3" /> Kirim
-                        </button>
-                      )}
-                      {tx.status === 'SHIPPED' && (
-                        <button
-                          onClick={() => handleUpdateStatus(tx, 'COMPLETED')}
-                          disabled={actionLoading}
-                          className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-xs flex items-center gap-1 mx-auto transition-all"
-                        >
-                          <PackageCheck className="w-3 h-3" /> Selesaikan
-                        </button>
-                      )}
-                      {(tx.status === 'COMPLETED' || tx.status === 'CANCELLED') && (
-                        <span className="text-[11px] text-[#64748B] italic">Finalized</span>
-                      )}
-                    </td>
-
-                    <td className="px-4 py-3 text-center">
                       <div className="flex items-center justify-center gap-1">
                         <button
                           onClick={() => handleOpenDetail(tx)}
@@ -366,23 +266,6 @@ const RiwayatTransaksi = () => {
                         >
                           <Eye className="w-4 h-4" />
                         </button>
-
-                        {(tx.status === 'PENDING' || tx.status === 'PROCESSING') ? (
-                          <button
-                            onClick={() => handleOpenCancel(tx)}
-                            className="p-1.5 rounded-lg bg-[#F8FAFC] hover:bg-rose-50 text-rose-700 transition-all border border-[#E2E8F0]"
-                            title="Batalkan Transaksi"
-                          >
-                            <XCircle className="w-4 h-4" />
-                          </button>
-                        ) : (
-                          <span
-                            className="p-1.5 rounded-lg bg-gray-100 text-gray-400 cursor-not-allowed border border-gray-200"
-                            title={tx.status === 'SHIPPED' ? 'Tidak dapat dibatalkan pada tahap Pengiriman' : 'Transaksi sudah Selesai/Dibatalkan'}
-                          >
-                            <Lock className="w-4 h-4 opacity-40" />
-                          </span>
-                        )}
                       </div>
                     </td>
                   </tr>
@@ -544,56 +427,6 @@ const RiwayatTransaksi = () => {
             </div>
           </div>
         </div>
-      </Modal>
-
-      <Modal
-        isOpen={isCancelModalOpen}
-        onClose={() => setIsCancelModalOpen(false)}
-        title={`Pembatalan Transaksi #${selectedTx?.invoiceNumber || ''}`}
-      >
-        <form onSubmit={handleConfirmCancel} className="space-y-4">
-          <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
-            <p className="font-bold">⚠️ Perhatian Pembatalan:</p>
-            <p className="mt-1">
-              Pembatalan transaksi hanya diizinkan di tahap <strong>Baru</strong> atau <strong>Di Proses</strong>. Jika transaksi berstatus <em>Di Proses</em>, stok barang akan dikembalikan otomatis. Catatan audit transaksi <strong>TIDAK DIHAPUS</strong> dari sistem.
-            </p>
-          </div>
-
-          {cancelError && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
-              {cancelError}
-            </div>
-          )}
-
-          <div>
-            <label className="block text-xs font-bold text-[#0F172A] mb-1">Alasan Pembatalan (Wajib)</label>
-            <textarea
-              rows="3"
-              required
-              value={cancelReason}
-              onChange={(e) => setCancelReason(e.target.value)}
-              placeholder="Contoh: Kesalahan input item / Pembeli membatalkan pesanan..."
-              className="w-full px-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#0F172A] focus:border-rose-500 focus:outline-none"
-            ></textarea>
-          </div>
-
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
-            <button
-              type="button"
-              onClick={() => setIsCancelModalOpen(false)}
-              className="px-4 py-2 rounded-xl bg-[#F8FAFC] hover:bg-gray-200 text-xs font-bold text-[#0F172A]"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              disabled={cancelLoading}
-              className="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-xs font-bold text-white shadow"
-            >
-              {cancelLoading ? 'Memproses Pembatalan...' : 'Konfirmasi Pembatalan Transaksi'}
-            </button>
-          </div>
-        </form>
       </Modal>
     </div>
   );
