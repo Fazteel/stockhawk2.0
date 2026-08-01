@@ -1,0 +1,166 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  OPERATOR
+}
+
+enum TransactionType {
+  IN
+  SALE
+  TRANSFER
+}
+
+enum TransactionStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  password  String
+  name      String
+  role      Role     @default(OPERATOR)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactions          Transaction[]
+  cancelledTransactions Transaction[]          @relation("CancelledByUser")
+  historyRecords        TransactionHistory[]
+}
+
+model Category {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  products  Product[]
+  createdAt DateTime  @default(now())
+}
+
+model Unit {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  products  Product[]
+  createdAt DateTime  @default(now())
+}
+
+model Product {
+  id           Int      @id @default(autoincrement())
+  sku          String   @unique
+  name         String
+  categoryId   Int
+  category     Category @relation(fields: [categoryId], references: [id])
+  unitId       Int
+  unit         Unit     @relation(fields: [unitId], references: [id])
+  costPrice    Decimal  @db.Decimal(15, 2)
+  sellingPrice Decimal  @db.Decimal(15, 2)
+  minStock     Int      @default(5)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  stocks  WarehouseStock[]
+  txItems TransactionItem[]
+}
+
+model Warehouse {
+  id        Int      @id @default(autoincrement())
+  code      String   @unique
+  name      String
+  address   String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  stocks        WarehouseStock[]
+  sourceTx      Transaction[]    @relation("SourceWarehouse")
+  destinationTx Transaction[]    @relation("DestinationWarehouse")
+}
+
+model WarehouseStock {
+  id          Int       @id @default(autoincrement())
+  warehouseId Int
+  productId   Int
+  quantity    Int       @default(0)
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([warehouseId, productId])
+}
+
+model Customer {
+  id        Int      @id @default(autoincrement())
+  name      String
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactions Transaction[]
+}
+
+model Transaction {
+  id            Int               @id @default(autoincrement())
+  invoiceNumber String            @unique
+  type          TransactionType
+  status        TransactionStatus @default(PENDING)
+  date          DateTime          @default(now())
+
+  sourceWarehouseId Int?
+  sourceWarehouse   Warehouse? @relation("SourceWarehouse", fields: [sourceWarehouseId], references: [id])
+
+  destinationWarehouseId Int?
+  destinationWarehouse   Warehouse? @relation("DestinationWarehouse", fields: [destinationWarehouseId], references: [id])
+
+  customerId Int?
+  customer   Customer? @relation(fields: [customerId], references: [id])
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id])
+
+  notes       String?
+  totalAmount Decimal @default(0) @db.Decimal(15, 2)
+
+  cancelledAt       DateTime?
+  cancelledReason   String?
+  cancelledByUserId Int?
+  cancelledByUser   User?     @relation("CancelledByUser", fields: [cancelledByUserId], references: [id])
+
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+  items     TransactionItem[]
+  history   TransactionHistory[]
+}
+
+model TransactionItem {
+  id            Int         @id @default(autoincrement())
+  transactionId Int
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  productId     Int
+  product       Product     @relation(fields: [productId], references: [id])
+  quantity      Int
+  price         Decimal     @db.Decimal(15, 2)
+  subtotal      Decimal     @db.Decimal(15, 2)
+}
+
+model TransactionHistory {
+  id            Int                @id @default(autoincrement())
+  transactionId Int
+  transaction   Transaction        @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  fromStatus    TransactionStatus?
+  toStatus      TransactionStatus
+  notes         String?
+  userId        Int
+  user          User               @relation(fields: [userId], references: [id])
+  createdAt     DateTime           @default(now())
+}

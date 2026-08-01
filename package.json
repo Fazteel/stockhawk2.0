@@ -1,0 +1,13 @@
+{
+  "name": "inventory-app-root",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "setup:backend": "cd backend && npm install && npm run prisma:generate",
+    "setup:frontend": "cd frontend && npm install",
+    "db:push": "cd backend && npm run prisma:push",
+    "db:seed": "cd backend && npm run prisma:seed",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev"
+  }
+}
