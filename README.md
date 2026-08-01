@@ -94,33 +94,6 @@ README.md
 
 ---
 
-## Workflow Transaksi
-
-Barang Masuk
-
-Draft
-→ Diproses
-→ Selesai
-
-Penjualan
-
-Draft
-→ Diproses
-→ Dikirim
-→ Selesai
-
-Transfer Gudang
-
-Draft
-→ Diproses
-→ Dikirim
-→ Diterima Gudang Tujuan
-→ Selesai
-
-Selama transaksi belum mencapai status pengiriman, transaksi masih dapat dibatalkan.
-
----
-
 ## 📡 API Endpoints
 
 Base URL: `http://localhost:5001/api`
@@ -212,6 +185,8 @@ Base URL: `http://localhost:5001/api`
 | `POST` | `/transactions/:id/cancel` | 🔒 | Batalkan transaksi |
 
 #### Alur Status per Tipe Transaksi
+
+Selama transaksi belum mencapai status pengiriman, transaksi masih dapat dibatalkan.
 
 | Tipe | Alur Status |
 |:---|:---|
