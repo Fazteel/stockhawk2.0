@@ -66,3 +66,62 @@ Sistem ini memiliki dua akun demo siap pakai:
 | **Operator** | `operator` | `operator123` | Akses operasional transaksi & riwayat |
 
 ---
+
+## Fitur yang Diimplementasikan
+
+- Login
+- Master Barang
+- Master Gudang
+- Master Pelanggan
+- Barang Masuk
+- Penjualan
+- Transfer Gudang
+- Dashboard
+- Laporan
+- Export CSV
+
+---
+
+## Struktur Project
+
+frontend/
+
+backend/
+
+database/
+
+README.md
+
+---
+
+## Workflow Transaksi
+
+Barang Masuk
+→ Draft
+→ Diproses
+→ Selesai
+
+Penjualan
+→ Draft
+→ Diproses
+→ Dikirim
+→ Selesai
+
+Transfer Gudang
+→ Draft
+→ Diproses
+→ Dikirim
+→ Diterima Gudang Tujuan
+→ Selesai
+
+Selama transaksi belum mencapai status pengiriman, transaksi masih dapat dibatalkan.
+
+---
+
+## CATATAN
+
+Karena keterbatasan waktu selama technical test, terdapat beberapa penyempurnaan yang belum bisa diimplementasikan diantaranya
+
+- Unit Test
+- User & Role Management
+- Notifikasi

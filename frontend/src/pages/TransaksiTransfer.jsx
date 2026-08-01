@@ -22,6 +22,7 @@ import {
   UserCheck,
   AlertTriangle,
   Trash2,
+  PackageCheck,
 } from 'lucide-react';
 
 const TransaksiTransfer = () => {
@@ -251,8 +252,9 @@ const TransaksiTransfer = () => {
 
   const handleUpdateStatus = async (tx, nextStatus) => {
     const statusLabels = {
-      PROCESSING: 'Di Proses',
-      SHIPPED: 'Di Kirim',
+      PROCESSING: 'Diproses',
+      SHIPPED: 'Dikirim',
+      RECEIVED: 'Diterima',
       COMPLETED: 'Selesai',
     };
 
@@ -314,11 +316,13 @@ const TransaksiTransfer = () => {
   const renderStatusBadge = (s) => {
     switch (s) {
       case 'PENDING':
-        return <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800 border border-amber-200 inline-flex items-center gap-1"><Clock className="w-3 h-3" /> Baru</span>;
+        return <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800 border border-amber-200 inline-flex items-center gap-1"><Clock className="w-3 h-3" /> Draft</span>;
       case 'PROCESSING':
-        return <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-blue-100 text-[#1E3A8A] border border-blue-200 inline-flex items-center gap-1"><Play className="w-3 h-3" /> Di Proses</span>;
+        return <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-blue-100 text-[#1E3A8A] border border-blue-200 inline-flex items-center gap-1"><Play className="w-3 h-3" /> Diproses</span>;
       case 'SHIPPED':
-        return <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-purple-100 text-purple-800 border border-purple-200 inline-flex items-center gap-1"><Truck className="w-3 h-3" /> Di Kirim</span>;
+        return <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-purple-100 text-purple-800 border border-purple-200 inline-flex items-center gap-1"><Truck className="w-3 h-3" /> Dikirim</span>;
+      case 'RECEIVED':
+        return <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-indigo-100 text-indigo-800 border border-indigo-200 inline-flex items-center gap-1"><PackageCheck className="w-3 h-3" /> Diterima</span>;
       case 'COMPLETED':
         return <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-100 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> Selesai</span>;
       case 'CANCELLED':
@@ -373,9 +377,10 @@ const TransaksiTransfer = () => {
               className="w-full px-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#0F172A] focus:border-[#1E3A8A] focus:bg-[#FFFFFF] focus:outline-none"
             >
               <option value="">Semua Status</option>
-              <option value="PENDING">Baru</option>
-              <option value="PROCESSING">Di Proses</option>
-              <option value="SHIPPED">Di Kirim</option>
+              <option value="PENDING">Draft</option>
+              <option value="PROCESSING">Diproses</option>
+              <option value="SHIPPED">Dikirim</option>
+              <option value="RECEIVED">Diterima</option>
               <option value="COMPLETED">Selesai</option>
               <option value="CANCELLED">Dibatalkan</option>
             </select>
@@ -480,6 +485,15 @@ const TransaksiTransfer = () => {
                         </button>
                       )}
                       {tx.status === 'SHIPPED' && (
+                        <button
+                          onClick={() => handleUpdateStatus(tx, 'RECEIVED')}
+                          disabled={actionLoading}
+                          className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shadow-xs flex items-center gap-1 mx-auto transition-all"
+                        >
+                          <PackageCheck className="w-3 h-3" /> Diterima
+                        </button>
+                      )}
+                      {tx.status === 'RECEIVED' && (
                         <button
                           onClick={() => handleUpdateStatus(tx, 'COMPLETED')}
                           disabled={actionLoading}

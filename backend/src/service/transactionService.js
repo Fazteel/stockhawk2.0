@@ -78,10 +78,12 @@ export const createIncomingTransactionService = async ({ destinationWarehouseId,
   });
 };
 
-export const createSaleTransactionService = async ({ sourceWarehouseId, customerId, date, notes, items, userId }) => {
+export const createSaleTransactionService = async ({ sourceWarehouseId, customerId, date, notes, items, userId, saleType }) => {
   if (!sourceWarehouseId || !items || !Array.isArray(items) || items.length === 0) {
     throw new Error('Gudang Asal dan item barang (minimal 1) wajib diisi.');
   }
+
+  const resolvedSaleType = saleType === 'DELIVERY' ? 'DELIVERY' : 'DIRECT';
 
   return await runTransactionTaskRepo(async (tx) => {
     let totalAmount = 0;
@@ -129,6 +131,7 @@ export const createSaleTransactionService = async ({ sourceWarehouseId, customer
       data: {
         invoiceNumber,
         type: 'SALE',
+        saleType: resolvedSaleType,
         status: 'PENDING',
         date: date ? new Date(date) : new Date(),
         sourceWarehouseId: parseInt(sourceWarehouseId),
@@ -141,7 +144,7 @@ export const createSaleTransactionService = async ({ sourceWarehouseId, customer
           create: {
             fromStatus: null,
             toStatus: 'PENDING',
-            notes: 'Pesanan Penjualan Baru Dibuat',
+            notes: `Pesanan Penjualan ${resolvedSaleType === 'DELIVERY' ? 'Delivery' : 'Langsung'} Baru Dibuat`,
             userId,
           },
         },
@@ -244,7 +247,7 @@ export const createTransferTransactionService = async ({ sourceWarehouseId, dest
 };
 
 export const updateTransactionStatusService = async ({ id, nextStatus, notes, userId }) => {
-  const validStatuses = ['PROCESSING', 'SHIPPED', 'COMPLETED'];
+  const validStatuses = ['PROCESSING', 'SHIPPED', 'RECEIVED', 'COMPLETED'];
   if (!validStatuses.includes(nextStatus)) {
     throw new Error('Status tujuan tidak valid.');
   }
@@ -264,15 +267,28 @@ export const updateTransactionStatusService = async ({ id, nextStatus, notes, us
     throw new Error('Transaksi ini sudah selesai sepenuhnya.');
   }
 
-  const validFlows = {
-    PENDING: ['PROCESSING'],
-    PROCESSING: ['SHIPPED'],
-    SHIPPED: ['COMPLETED'],
+  // Dynamic flow per transaction type & saleType
+  const getValidFlows = (type, saleType) => {
+    if (type === 'IN') {
+      return { PENDING: ['PROCESSING'], PROCESSING: ['COMPLETED'] };
+    }
+    if (type === 'SALE') {
+      if (saleType === 'DELIVERY') {
+        return { PENDING: ['PROCESSING'], PROCESSING: ['SHIPPED'], SHIPPED: ['COMPLETED'] };
+      }
+      // DIRECT
+      return { PENDING: ['PROCESSING'], PROCESSING: ['COMPLETED'] };
+    }
+    if (type === 'TRANSFER') {
+      return { PENDING: ['PROCESSING'], PROCESSING: ['SHIPPED'], SHIPPED: ['RECEIVED'], RECEIVED: ['COMPLETED'] };
+    }
+    return {};
   };
 
+  const validFlows = getValidFlows(currentTx.type, currentTx.saleType);
   const allowedNext = validFlows[currentTx.status] || [];
   if (!allowedNext.includes(nextStatus)) {
-    throw new Error(`Perubahan status dari '${currentTx.status}' ke '${nextStatus}' tidak diizinkan. Ikuti alur: Baru -> Di Proses -> Di Kirim -> Selesai.`);
+    throw new Error(`Perubahan status dari '${currentTx.status}' ke '${nextStatus}' tidak diizinkan sesuai alur transaksi ini.`);
   }
 
   return await runTransactionTaskRepo(async (tx) => {
@@ -309,7 +325,8 @@ export const updateTransactionStatusService = async ({ id, nextStatus, notes, us
     }
 
     if (nextStatus === 'COMPLETED') {
-      if (currentTx.type === 'IN' || currentTx.type === 'TRANSFER') {
+      // Barang Masuk: stok masuk ke gudang tujuan saat COMPLETED
+      if (currentTx.type === 'IN') {
         const destWarehouseId = currentTx.destinationWarehouseId;
         for (const item of currentTx.items) {
           await tx.warehouseStock.upsert({
@@ -319,9 +336,7 @@ export const updateTransactionStatusService = async ({ id, nextStatus, notes, us
                 productId: item.productId,
               },
             },
-            update: {
-              quantity: { increment: item.quantity },
-            },
+            update: { quantity: { increment: item.quantity } },
             create: {
               warehouseId: destWarehouseId,
               productId: item.productId,
@@ -329,6 +344,28 @@ export const updateTransactionStatusService = async ({ id, nextStatus, notes, us
             },
           });
         }
+      }
+      // Transfer: stok masuk ke gudang tujuan sudah dilakukan saat RECEIVED
+    }
+
+    // Transfer: stok masuk ke gudang tujuan saat RECEIVED
+    if (nextStatus === 'RECEIVED' && currentTx.type === 'TRANSFER') {
+      const destWarehouseId = currentTx.destinationWarehouseId;
+      for (const item of currentTx.items) {
+        await tx.warehouseStock.upsert({
+          where: {
+            warehouseId_productId: {
+              warehouseId: destWarehouseId,
+              productId: item.productId,
+            },
+          },
+          update: { quantity: { increment: item.quantity } },
+          create: {
+            warehouseId: destWarehouseId,
+            productId: item.productId,
+            quantity: item.quantity,
+          },
+        });
       }
     }
 

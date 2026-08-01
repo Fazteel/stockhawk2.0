@@ -183,24 +183,30 @@ const MasterBarang = () => {
 
   return (
     <div className="space-y-6">
-      {isAdmin && (
-        <div className="flex items-center justify-end gap-2">
-          <button
-            onClick={() => setIsCatUnitModalOpen(true)}
-            className="px-4 py-2.5 rounded-xl bg-[#FFFFFF] border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#0F172A] text-sm font-semibold flex items-center gap-2 shadow-xs transition-all"
-          >
-            <Tags className="w-4 h-4 text-purple-700" />
-            <span>Kelola Kategori & Satuan</span>
-          </button>
-          <button
-            onClick={handleOpenAdd}
-            className="px-4 py-2.5 rounded-xl bg-[#1E3A8A] hover:bg-[#1D4ED8] text-white text-sm font-semibold flex items-center gap-2 shadow-md transition-all"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Tambah Barang</span>
-          </button>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h2 className='text-xl font-extrabold text-[#0F172A]'>Master Barang</h2>
+          <p className='text-sm text-[#64748B]'>Kelola data barang dan kategori</p>
         </div>
-      )}
+        {isAdmin && (
+          <div className="flex items-center justify-end gap-2">
+            <button
+              onClick={() => setIsCatUnitModalOpen(true)}
+              className="px-4 py-2.5 rounded-xl bg-[#FFFFFF] border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#0F172A] text-sm font-semibold flex items-center gap-2 shadow-xs transition-all"
+            >
+              <Tags className="w-4 h-4 text-purple-700" />
+              <span>Kelola Kategori & Satuan</span>
+            </button>
+            <button
+              onClick={handleOpenAdd}
+              className="px-4 py-2.5 rounded-xl bg-[#1E3A8A] hover:bg-[#1D4ED8] text-white text-sm font-semibold flex items-center gap-2 shadow-md transition-all"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Tambah Barang</span>
+            </button>
+          </div>
+        )}
+      </div>
 
       <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#E2E8F0] shadow-xs flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="relative w-full md:w-80">

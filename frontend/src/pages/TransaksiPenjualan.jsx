@@ -59,6 +59,7 @@ const TransaksiPenjualan = () => {
   const [formError, setFormError] = useState('');
   const [formLoading, setFormLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [saleType, setSaleType] = useState('DIRECT');
 
   const [cancelReason, setCancelReason] = useState('');
   const [cancelError, setCancelError] = useState('');
@@ -139,6 +140,7 @@ const TransaksiPenjualan = () => {
     setDate(new Date().toISOString().split('T')[0]);
     setNotes('');
     setCustomerId('');
+    setSaleType('DIRECT');
     if (warehouses.length > 0) setSourceWarehouseId(warehouses[0].id);
     setItems([{ productId: '', quantity: 1, price: 0, availableStock: 0, subtotal: 0 }]);
     setFormError('');
@@ -203,6 +205,7 @@ const TransaksiPenjualan = () => {
         customerId: customerId ? parseInt(customerId) : null,
         date,
         notes,
+        saleType,
         items: items.map((i) => ({
           productId: parseInt(i.productId),
           quantity: parseInt(i.quantity),
@@ -258,8 +261,8 @@ const TransaksiPenjualan = () => {
 
   const handleUpdateStatus = async (tx, nextStatus) => {
     const statusLabels = {
-      PROCESSING: 'Di Proses',
-      SHIPPED: 'Di Kirim',
+      PROCESSING: 'Diproses',
+      SHIPPED: 'Dikirim',
       COMPLETED: 'Selesai',
     };
 
@@ -321,11 +324,11 @@ const TransaksiPenjualan = () => {
   const renderStatusBadge = (s) => {
     switch (s) {
       case 'PENDING':
-        return <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800 border border-amber-200 inline-flex items-center gap-1"><Clock className="w-3 h-3" /> Baru</span>;
+        return <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800 border border-amber-200 inline-flex items-center gap-1"><Clock className="w-3 h-3" /> Draft</span>;
       case 'PROCESSING':
-        return <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-blue-100 text-[#1E3A8A] border border-blue-200 inline-flex items-center gap-1"><Play className="w-3 h-3" /> Di Proses</span>;
+        return <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-blue-100 text-[#1E3A8A] border border-blue-200 inline-flex items-center gap-1"><Play className="w-3 h-3" /> Diproses</span>;
       case 'SHIPPED':
-        return <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-purple-100 text-purple-800 border border-purple-200 inline-flex items-center gap-1"><Truck className="w-3 h-3" /> Di Kirim</span>;
+        return <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-purple-100 text-purple-800 border border-purple-200 inline-flex items-center gap-1"><Truck className="w-3 h-3" /> Dikirim</span>;
       case 'COMPLETED':
         return <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-100 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> Selesai</span>;
       case 'CANCELLED':
@@ -333,6 +336,13 @@ const TransaksiPenjualan = () => {
       default:
         return <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-gray-100 text-gray-700">{s}</span>;
     }
+  };
+
+  const renderSaleTypeBadge = (st) => {
+    if (st === 'DELIVERY') {
+      return <span className="px-1.5 py-0.5 text-[9px] font-bold rounded bg-indigo-100 text-indigo-800 border border-indigo-200 inline-flex items-center gap-0.5"><Truck className="w-2.5 h-2.5" /> Delivery</span>;
+    }
+    return <span className="px-1.5 py-0.5 text-[9px] font-bold rounded bg-teal-100 text-teal-800 border border-teal-200 inline-flex items-center gap-0.5"><UserCheck className="w-2.5 h-2.5" /> Langsung</span>;
   };
 
   const totalPages = Math.ceil(transactions.length / itemsPerPage) || 1;
@@ -380,9 +390,9 @@ const TransaksiPenjualan = () => {
               className="w-full px-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#0F172A] focus:border-[#1E3A8A] focus:bg-[#FFFFFF] focus:outline-none"
             >
               <option value="">Semua Status</option>
-              <option value="PENDING">Baru</option>
-              <option value="PROCESSING">Di Proses</option>
-              <option value="SHIPPED">Di Kirim</option>
+              <option value="PENDING">Draft</option>
+              <option value="PROCESSING">Diproses</option>
+              <option value="SHIPPED">Dikirim</option>
               <option value="COMPLETED">Selesai</option>
               <option value="CANCELLED">Dibatalkan</option>
             </select>
@@ -451,7 +461,10 @@ const TransaksiPenjualan = () => {
 
                     <td className="px-4 py-3 text-xs text-[#0F172A]">
                       <p className="font-bold">{tx.sourceWarehouse?.name}</p>
-                      <p className="text-[10px] text-[#64748B]">Kepada: {tx.customer?.name || 'Pelanggan Cash'}</p>
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        <p className="text-[10px] text-[#64748B]">Kepada: {tx.customer?.name || 'Pelanggan Cash'}</p>
+                        {renderSaleTypeBadge(tx.saleType)}
+                      </div>
                     </td>
 
                     <td className="px-4 py-3 text-center text-xs text-[#64748B] font-medium">
@@ -476,13 +489,22 @@ const TransaksiPenjualan = () => {
                           <Play className="w-3 h-3" /> Proses
                         </button>
                       )}
-                      {tx.status === 'PROCESSING' && (
+                      {tx.status === 'PROCESSING' && tx.saleType === 'DELIVERY' && (
                         <button
                           onClick={() => handleUpdateStatus(tx, 'SHIPPED')}
                           disabled={actionLoading}
                           className="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-bold shadow-xs flex items-center gap-1 mx-auto transition-all"
                         >
                           <Truck className="w-3 h-3" /> Kirim
+                        </button>
+                      )}
+                      {tx.status === 'PROCESSING' && tx.saleType !== 'DELIVERY' && (
+                        <button
+                          onClick={() => handleUpdateStatus(tx, 'COMPLETED')}
+                          disabled={actionLoading}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-xs flex items-center gap-1 mx-auto transition-all"
+                        >
+                          <CheckCircle2 className="w-3 h-3" /> Selesaikan
                         </button>
                       )}
                       {tx.status === 'SHIPPED' && (
@@ -580,6 +602,34 @@ const TransaksiPenjualan = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div>
+              <label className="block text-xs font-bold text-[#0F172A] mb-1">Jenis Penjualan</label>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSaleType('DIRECT')}
+                  className={`flex-1 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                    saleType === 'DIRECT'
+                      ? 'bg-teal-600 text-white border-teal-600'
+                      : 'bg-[#F8FAFC] text-[#64748B] border-[#E2E8F0] hover:border-teal-400'
+                  }`}
+                >
+                  <UserCheck className="w-3.5 h-3.5" /> Langsung
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSaleType('DELIVERY')}
+                  className={`flex-1 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                    saleType === 'DELIVERY'
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : 'bg-[#F8FAFC] text-[#64748B] border-[#E2E8F0] hover:border-indigo-400'
+                  }`}
+                >
+                  <Truck className="w-3.5 h-3.5" /> Delivery
+                </button>
+              </div>
+            </div>
+
+            <div>
               <label className="block text-xs font-bold text-[#0F172A] mb-1">Gudang Asal (Pengeluaran)</label>
               <select
                 required
@@ -617,17 +667,17 @@ const TransaksiPenjualan = () => {
                 className="w-full px-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#0F172A]"
               />
             </div>
+          </div>
 
-            <div>
-              <label className="block text-xs font-bold text-[#0F172A] mb-1">Catatan</label>
-              <input
-                type="text"
-                placeholder="Catatan penjualan..."
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#0F172A]"
-              />
-            </div>
+          <div>
+            <label className="block text-xs font-bold text-[#0F172A] mb-1">Catatan</label>
+            <input
+              type="text"
+              placeholder="Catatan penjualan..."
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#0F172A]"
+            />
           </div>
 
           <div className="space-y-3">

@@ -22,8 +22,14 @@ enum TransactionStatus {
   PENDING
   PROCESSING
   SHIPPED
+  RECEIVED
   COMPLETED
   CANCELLED
+}
+
+enum SaleType {
+  DIRECT
+  DELIVERY
 }
 
 model User {
@@ -128,6 +134,7 @@ model Transaction {
   userId Int
   user   User @relation(fields: [userId], references: [id])
 
+  saleType    SaleType?
   notes       String?
   totalAmount Decimal @default(0) @db.Decimal(15, 2)
 
