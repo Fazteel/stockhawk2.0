@@ -97,24 +97,147 @@ README.md
 ## Workflow Transaksi
 
 Barang Masuk
-→ Draft
+
+Draft
 → Diproses
 → Selesai
 
 Penjualan
-→ Draft
+
+Draft
 → Diproses
 → Dikirim
 → Selesai
 
 Transfer Gudang
-→ Draft
+
+Draft
 → Diproses
 → Dikirim
 → Diterima Gudang Tujuan
 → Selesai
 
 Selama transaksi belum mencapai status pengiriman, transaksi masih dapat dibatalkan.
+
+---
+
+## 📡 API Endpoints
+
+Base URL: `http://localhost:5001/api`
+
+> 🔒 = Memerlukan JWT Token (`Authorization: Bearer <token>`)  
+> 👑 = Khusus role **ADMIN**
+
+---
+
+### 🔐 Authentication
+
+| Method | Endpoint | Auth | Deskripsi |
+|:---|:---|:---:|:---|
+| `POST` | `/auth/login` | — | Login, mendapatkan JWT token |
+| `GET` | `/auth/me` | 🔒 | Mendapatkan data user yang sedang login |
+
+---
+
+### 📦 Barang (Products)
+
+| Method | Endpoint | Auth | Deskripsi |
+|:---|:---|:---:|:---|
+| `GET` | `/products` | 🔒 | Daftar semua barang (support filter `isActive`, `warehouseId`) |
+| `GET` | `/products/:id` | 🔒 | Detail barang berdasarkan ID |
+| `POST` | `/products` | 🔒👑 | Tambah barang baru |
+| `PUT` | `/products/:id` | 🔒👑 | Update data barang |
+| `DELETE` | `/products/:id` | 🔒👑 | Nonaktifkan / hapus barang |
+
+---
+
+### 🏭 Gudang (Warehouses)
+
+| Method | Endpoint | Auth | Deskripsi |
+|:---|:---|:---:|:---|
+| `GET` | `/warehouses` | 🔒 | Daftar semua gudang (support filter `isActive`) |
+| `GET` | `/warehouses/:id` | 🔒 | Detail gudang beserta stok per barang |
+| `POST` | `/warehouses` | 🔒👑 | Tambah gudang baru |
+| `PUT` | `/warehouses/:id` | 🔒👑 | Update data gudang |
+| `PATCH` | `/warehouses/:id/toggle-status` | 🔒👑 | Aktifkan / nonaktifkan gudang |
+| `DELETE` | `/warehouses/:id` | 🔒👑 | Hapus gudang |
+
+---
+
+### 👥 Pelanggan (Customers)
+
+| Method | Endpoint | Auth | Deskripsi |
+|:---|:---|:---:|:---|
+| `GET` | `/customers` | 🔒 | Daftar semua pelanggan |
+| `GET` | `/customers/:id` | 🔒 | Detail pelanggan |
+| `POST` | `/customers` | 🔒👑 | Tambah pelanggan baru |
+| `PUT` | `/customers/:id` | 🔒👑 | Update data pelanggan |
+| `DELETE` | `/customers/:id` | 🔒👑 | Hapus pelanggan |
+
+---
+
+### 🗂️ Kategori (Categories)
+
+| Method | Endpoint | Auth | Deskripsi |
+|:---|:---|:---:|:---|
+| `GET` | `/categories` | 🔒 | Daftar semua kategori |
+| `POST` | `/categories` | 🔒👑 | Tambah kategori baru |
+| `PUT` | `/categories/:id` | 🔒👑 | Update kategori |
+| `DELETE` | `/categories/:id` | 🔒👑 | Hapus kategori |
+
+---
+
+### 📏 Satuan (Units)
+
+| Method | Endpoint | Auth | Deskripsi |
+|:---|:---|:---:|:---|
+| `GET` | `/units` | 🔒 | Daftar semua satuan |
+| `POST` | `/units` | 🔒👑 | Tambah satuan baru |
+| `PUT` | `/units/:id` | 🔒👑 | Update satuan |
+| `DELETE` | `/units/:id` | 🔒👑 | Hapus satuan |
+
+---
+
+### 🔄 Transaksi (Transactions)
+
+| Method | Endpoint | Auth | Deskripsi |
+|:---|:---|:---:|:---|
+| `GET` | `/transactions` | 🔒 | Daftar transaksi (filter: `type`, `status`, `startDate`, `endDate`, `warehouseId`, `search`) |
+| `GET` | `/transactions/:id` | 🔒 | Detail transaksi beserta item & riwayat status |
+| `POST` | `/transactions/in` | 🔒 | Buat transaksi Barang Masuk |
+| `POST` | `/transactions/sale` | 🔒 | Buat transaksi Penjualan (`saleType`: `DIRECT` \| `DELIVERY`) |
+| `POST` | `/transactions/transfer` | 🔒 | Buat transaksi Transfer Gudang |
+| `PUT` | `/transactions/:id` | 🔒 | Edit header transaksi (hanya status `PENDING`) |
+| `PATCH` | `/transactions/:id/status` | 🔒 | Update status transaksi (sesuai alur per tipe) |
+| `POST` | `/transactions/:id/cancel` | 🔒 | Batalkan transaksi |
+
+#### Alur Status per Tipe Transaksi
+
+| Tipe | Alur Status |
+|:---|:---|
+| Barang Masuk | `PENDING` → `PROCESSING` → `COMPLETED` |
+| Penjualan Langsung | `PENDING` → `PROCESSING` → `COMPLETED` |
+| Penjualan Delivery | `PENDING` → `PROCESSING` → `SHIPPED` → `COMPLETED` |
+| Transfer Gudang | `PENDING` → `PROCESSING` → `SHIPPED` → `RECEIVED` → `COMPLETED` |
+
+---
+
+### 📊 Dashboard
+
+| Method | Endpoint | Auth | Deskripsi |
+|:---|:---|:---:|:---|
+| `GET` | `/dashboard` | 🔒 | Statistik ringkasan: total barang, gudang, pelanggan, penjualan hari ini, stok rendah, & transaksi terbaru |
+
+---
+
+### 📋 Laporan (Reports)
+
+| Method | Endpoint | Auth | Deskripsi |
+|:---|:---|:---:|:---|
+| `GET` | `/reports/stok` | 🔒 | Laporan stok barang per gudang |
+| `GET` | `/reports/masuk` | 🔒 | Laporan riwayat barang masuk |
+| `GET` | `/reports/penjualan` | 🔒 | Laporan riwayat penjualan |
+| `GET` | `/reports/export/:reportType` | 🔒 | Export laporan ke CSV (`stok` \| `masuk` \| `penjualan`) |
 
 ---
 
@@ -125,3 +248,4 @@ Karena keterbatasan waktu selama technical test, terdapat beberapa penyempurnaan
 - Unit Test
 - User & Role Management
 - Notifikasi
+- Workflow Status
